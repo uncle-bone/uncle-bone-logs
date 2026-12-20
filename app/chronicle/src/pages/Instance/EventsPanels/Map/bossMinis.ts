@@ -145,8 +145,11 @@ function modelCollectionUrls(models: UnitModelDefinition[], baseUrl: string): Re
   ));
 }
 
-/** Site-hosted models for WoW Forever creatures that the shared registry does not have yet. */
-const SITE_MODELS_MANIFEST = "/models/manifest.json";
+/** Models for WoW Forever creatures that the shared registry does not have yet.
+ * They live in the public site repository (models/) and load straight from
+ * GitHub, so the site build does not upload them to Cloudflare. */
+export const SITE_MODELS_BASE = "https://raw.githubusercontent.com/uncle-bone/uncle-bone-logs/main";
+const SITE_MODELS_MANIFEST = `${SITE_MODELS_BASE}/models/manifest.json`;
 
 function parseSiteModels(value: unknown): ReadonlyMap<number, PublishedUnitModel> {
   const models = new Map<number, PublishedUnitModel>();
@@ -164,7 +167,7 @@ function parseSiteModels(value: unknown): ReadonlyMap<number, PublishedUnitModel
     for (const entry of entries) {
       const worldHeight = heights[String(entry)];
       models.set(entry, {
-        url: path,
+        url: `${SITE_MODELS_BASE}${path}`,
         mapScale,
         ...(typeof worldHeight === "number" && Number.isFinite(worldHeight) ? { worldHeight } : {}),
       });

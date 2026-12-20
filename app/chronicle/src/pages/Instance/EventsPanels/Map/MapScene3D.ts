@@ -413,6 +413,8 @@ export interface MapSceneFollowUnit {
 export interface MapSceneFollowSource {
   /** Candidate only: the loaded mesh digest must authorize it before inference. */
   heightReference?: EncounterHeightReference;
+  /** The recorded scope is the whole run and starts at the dungeon entrance. */
+  entranceFloor?: boolean;
   /** What the data is, apart from how far it has streamed: a new key rebuilds the track; growth alone does not. */
   key: string;
   startMs: number;
@@ -432,6 +434,8 @@ export interface MapSceneUnitTrack {
   guid: string;
   samples: readonly { ms: number; point: MapPoint; breakBefore?: boolean }[];
   exclusions?: readonly { start: number; end: number }[];
+  /** A player of the party: its floor is chosen first and seeds the units near it. */
+  anchor?: boolean;
 }
 
 /** What the no-Z floor tracks were built for. */
@@ -2320,12 +2324,14 @@ export class MapScene3D {
       units: (source.unitTracks?.() ?? []).map((unit) => ({
         guid: unit.guid,
         exclusions: unit.exclusions,
+        anchor: unit.anchor === true,
         get samples() {
           return unit.samples.map(({ ms, point, breakBefore }) => ({ ms, breakBefore, ...mapPointToScene(point, aspect, GROUND_WIDTH) }));
         },
       })),
       scale: mesh.scale,
       referenceY: encounterReferenceY(source.heightReference, mesh.sha256, mesh.scale),
+      entranceFloor: source.entranceFloor === true,
       candidatesAt: (x, z) => this.floorCandidates(x, z),
     });
     const slice = () => {

@@ -699,6 +699,7 @@ export function useMapScene(props: PanelRenderProps<MapResult>, options: MapScen
       return {
         key: followKey,
         heightReference,
+        entranceFloor: wholeRun,
         startMs: encounter.startMs,
         // Read live: the processor grows the encounter while the result streams in.
         get endMs() {
@@ -724,6 +725,7 @@ export function useMapScene(props: PanelRenderProps<MapResult>, options: MapScen
           return [{
             guid,
             exclusions: realmExclusions.get(guid),
+            anchor: Boolean(players[guid]),
             get samples() {
               const samples: MapSceneUnitTrack["samples"][number][] = [];
               let previousMs: number | undefined;

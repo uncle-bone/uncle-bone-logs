@@ -13,6 +13,16 @@
  * the highest floors under every unit's samples. A reference is a seed, not
  * a fixed height; ramps, stairs and downward drops retain their usual costs.
  *
+ * Party units (`anchor`) choose first when no reviewed reference is given, so
+ * a multi-level map keeps the party on the floors it walked: in a run scope
+ * (`entranceFloor`) the first segment is seeded at the lowest surface under
+ * the entrance, a teleport arrival at the top surface where it lands, and any
+ * other fresh start at the reference. A unit that is not an anchor seeds each
+ * fresh start from the party's chosen floor at the same time and place
+ * (ANCHOR_MATCH_YARDS): a boss or pack in another room, or in the sewers
+ * under the streets, then shares the party's floor instead of the map's top
+ * surface. Away from the party it falls back to the reference.
+ *
  * Built in slices off the frame loop, like the follow camera's track, so a
  * seek or a scrub reads the same floor every time and a frame only looks up.
  *
@@ -40,6 +50,8 @@ export const TELEPORT_YARDS = 10;
 export const TELEPORT_YARDS_PER_S = 30;
 /** A track only answers for a unit within this many yards of the path it was built from. */
 export const FLOOR_TRACK_TOLERANCE_YARDS = 0.75;
+/** A unit that is not an anchor starts on the party's floor when an anchor is this close (yards). */
+export const ANCHOR_MATCH_YARDS = 4;
 /** How many steps a build slice casts between clock checks. */
 const STEPS_PER_CHECK = 64;
 /** A build slice's default budget (ms), as the follow track's. */
@@ -58,6 +70,8 @@ export interface FloorTrackUnit {
   guid: string;
   /** In replay order. */
   samples: readonly FloorSample[];
+  /** A unit of the party: its floors choose first and seed the units around it. */
+  anchor?: boolean;
 }
 
 export interface FloorTrackOptions {
@@ -69,6 +83,9 @@ export interface FloorTrackOptions {
   /** Reviewed encounter seed in scene units, not a fixed height or logged telemetry.
    * Omitted/non-finite uses the median top surface. Does not restrict drops. */
   referenceY?: number;
+  /** The recorded run starts at the dungeon entrance: anchor units start their
+   * first segment at the lowest surface under the first sample. */
+  entranceFloor?: boolean;
 }
 
 /** One unit's chosen floor (`y`, scene units; NaN where there is none) at each step of its path. */
@@ -100,14 +117,25 @@ interface UnitPath {
   z: number[];
   /** The node starts a fresh segment. */
   restart: boolean[];
+  /** The fresh segment starts with a teleport (a jump too fast to walk). */
+  teleport: boolean[];
   /** The node is a recorded sample (not a step between two). */
   sample: boolean[];
   /** Candidate floors per node, highest first; filled while casting. */
   candidates: Float64Array[];
+  /** The unit is a party anchor. */
+  anchor: boolean;
 }
 
 const NO_FLOORS = new Float64Array(0);
-const EMPTY_PATH: UnitPath = { guid: "", ms: [], x: [], z: [], restart: [], sample: [], candidates: [] };
+const EMPTY_PATH: UnitPath = { guid: "", ms: [], x: [], z: [], restart: [], teleport: [], sample: [], candidates: [], anchor: false };
+
+/** Whether moving from `a` to `b` is too fast to have been walked: a teleport or a portal. */
+function teleportsTo(a: FloorSample, b: FloorSample, scale: number): boolean {
+  const yards = Math.hypot(b.x - a.x, b.z - a.z) / scale;
+  const dt = b.ms - a.ms;
+  return yards > TELEPORT_YARDS && yards > (Math.max(0, dt) / 1000) * TELEPORT_YARDS_PER_S;
+}
 
 /** Whether the unit can have walked from `a` to `b`, or the path restarts at `b`. */
 function restartsAt(a: FloorSample, b: FloorSample, scale: number): boolean {
@@ -115,31 +143,33 @@ function restartsAt(a: FloorSample, b: FloorSample, scale: number): boolean {
   const yards = Math.hypot(b.x - a.x, b.z - a.z) / scale;
   const dt = b.ms - a.ms;
   if (dt > RESTART_GAP_MS && yards > RESTART_GAP_YARDS) return true;
-  return yards > TELEPORT_YARDS && yards > (Math.max(0, dt) / 1000) * TELEPORT_YARDS_PER_S;
+  return teleportsTo(a, b, scale);
 }
 
 function unitPath(unit: FloorTrackUnit, scale: number): UnitPath {
-  const path: UnitPath = { guid: unit.guid, ms: [], x: [], z: [], restart: [], sample: [], candidates: [] };
+  const path: UnitPath = { guid: unit.guid, ms: [], x: [], z: [], restart: [], teleport: [], sample: [], candidates: [], anchor: unit.anchor === true };
   const step = FLOOR_STEP_YARDS * scale;
-  const push = (ms: number, x: number, z: number, restart: boolean, sample: boolean) => {
+  const push = (ms: number, x: number, z: number, restart: boolean, teleport: boolean, sample: boolean) => {
     path.ms.push(ms);
     path.x.push(x);
     path.z.push(z);
     path.restart.push(restart);
+    path.teleport.push(teleport);
     path.sample.push(sample);
   };
   let previous: FloorSample | null = null;
   for (const sample of unit.samples) {
     if (previous && sample.ms < previous.ms) continue;
     const restart = previous === null || restartsAt(previous, sample, scale);
+    const teleport = previous !== null && teleportsTo(previous, sample, scale);
     if (previous && !restart) {
       const steps = Math.ceil(Math.hypot(sample.x - previous.x, sample.z - previous.z) / step);
       for (let index = 1; index < steps; index++) {
         const t = index / steps;
-        push(previous.ms + (sample.ms - previous.ms) * t, previous.x + (sample.x - previous.x) * t, previous.z + (sample.z - previous.z) * t, false, false);
+        push(previous.ms + (sample.ms - previous.ms) * t, previous.x + (sample.x - previous.x) * t, previous.z + (sample.z - previous.z) * t, false, false, false);
       }
     }
-    push(sample.ms, sample.x, sample.z, restart, true);
+    push(sample.ms, sample.x, sample.z, restart, restart && teleport, true);
     previous = sample;
   }
   return path;
@@ -167,7 +197,7 @@ function stepCost(from: number, to: number, scale: number): number {
  * file comment) into `y`; nodes without any candidate stay NaN and restart
  * the path after them, as does a step every candidate of which is out of reach.
  */
-function chooseFloors(path: UnitPath, reference: number | undefined, scale: number): Float64Array {
+function chooseFloors(path: UnitPath, seedAt: (index: number) => number | undefined, scale: number): Float64Array {
   const count = path.ms.length;
   const y = new Float64Array(count).fill(Number.NaN);
   // Each node's candidates' costs and back-pointers, flat (no allocation per node).
@@ -191,6 +221,7 @@ function chooseFloors(path: UnitPath, reference: number | undefined, scale: numb
   };
   const seed = (i: number) => {
     const floors = path.candidates[i]!;
+    const reference = seedAt(i);
     for (let k = 0; k < floors.length; k++) {
       cost[offset[i]! + k] = reference === undefined ? 0 : Math.abs(floors[k]! - reference) / scale * SEED_COST_PER_YARD;
     }
@@ -255,6 +286,8 @@ export function startFloorTrackBuild(options: FloorTrackOptions, now: () => numb
   let nodeIndex = 0;
   let reference: number | undefined;
   let chosen = -1;
+  let order: number[] | null = null;
+  const anchorTracks: FloorTrack[] = [];
   const tracks = new Map<string, FloorTrack>();
   let result: FloorTracks | null = null;
 
@@ -285,6 +318,29 @@ export function startFloorTrackBuild(options: FloorTrackOptions, now: () => numb
     sampleCasts.clear();
   };
 
+  // The party's floor at (x, z, ms), where an anchor was: the median when
+  // more than one anchor was there, else undefined.
+  const anchorFloorAt = (ms: number, x: number, z: number): number | undefined => {
+    const floors: number[] = [];
+    for (const track of anchorTracks) {
+      const y = floorTrackAt(track, ms, x, z, ANCHOR_MATCH_YARDS * scale);
+      if (y !== null) floors.push(y);
+    }
+    return median(floors);
+  };
+
+  // The seed height for a fresh segment of `path` starting at node `i`.
+  const seedFor = (path: UnitPath) => (i: number): number | undefined => {
+    if (Number.isFinite(options.referenceY)) return options.referenceY;
+    const floors = path.candidates[i]!;
+    if (path.anchor) {
+      if (i === 0 && options.entranceFloor && floors.length > 0) return floors[floors.length - 1]!;
+      if (path.teleport[i] && floors.length > 0) return floors[0]!;
+      return reference;
+    }
+    return anchorFloorAt(path.ms[i]!, path.x[i]!, path.z[i]!) ?? reference;
+  };
+
   return {
     step(budgetMs = FLOOR_SLICE_MS) {
       if (result) return true;
@@ -305,22 +361,30 @@ export function startFloorTrackBuild(options: FloorTrackOptions, now: () => numb
       }
       if (chosen < 0) {
         measureReference();
+        // Party anchors choose first: the other units read their floors.
+        order = [
+          ...paths.flatMap((path, index) => (path.anchor ? [index] : [])),
+          ...paths.flatMap((path, index) => (path.anchor ? [] : [index])),
+        ];
         chosen = 0;
         if (now() >= deadline) return false;
       }
-      for (; chosen < paths.length; chosen++) {
-        const path = paths[chosen]!;
+      for (; order && chosen < order.length; chosen++) {
+        const index = order[chosen]!;
+        const path = paths[index]!;
         if (path.ms.length > 0) {
-          tracks.set(path.guid, {
-            exclusions: units[chosen]?.exclusions,
+          const track: FloorTrack = {
+            exclusions: units[index]?.exclusions,
             ms: Float64Array.from(path.ms),
             x: Float64Array.from(path.x),
             z: Float64Array.from(path.z),
-            y: chooseFloors(path, reference, scale),
-          });
+            y: chooseFloors(path, seedFor(path), scale),
+          };
+          tracks.set(path.guid, track);
+          if (path.anchor) anchorTracks.push(track);
         }
         // The path is done with: let its candidates go.
-        paths[chosen] = EMPTY_PATH;
+        paths[index] = EMPTY_PATH;
         if (now() >= deadline) {
           chosen++;
           return false;
