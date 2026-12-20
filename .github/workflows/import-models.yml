@@ -1,0 +1,36 @@
+name: Import model deltas
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Direct URL of the models delta zip
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unpack models
+        run: |
+          curl -fL "${{ inputs.url }}" -o /tmp/models.zip
+          ls -l /tmp/models.zip
+          mkdir -p /tmp/models
+          unzip -q /tmp/models.zip -d /tmp/models
+      - name: Copy models into repo
+        run: rsync -a --exclude '.git' --exclude '.github' /tmp/models/ ./
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Add character and missing NPC models"
+            git push
+          fi
