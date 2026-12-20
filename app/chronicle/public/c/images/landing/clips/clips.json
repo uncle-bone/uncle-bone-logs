@@ -1,0 +1,102 @@
+[
+  {
+    "slug": "EyA_KB9Obm_lhskE",
+    "instance_name": "Ruins of Lordaeron",
+    "boss": "Rath'mael",
+    "mp4": "ruins-rathmael.ada9163a.mp4",
+    "webm": "ruins-rathmael.ecb5180f.webm",
+    "poster": "ruins-rathmael.545c2f6e.webp",
+    "portrait": {
+      "mp4": "ruins-rathmael-portrait.23f14cd1.mp4",
+      "webm": "ruins-rathmael-portrait.d45a3d75.webm",
+      "poster": "ruins-rathmael-portrait.00527869.webp"
+    },
+    "meter": {
+      "total": 4197,
+      "dps": 133,
+      "rows": [
+        {
+          "name": "Ragebar",
+          "class": "PALADIN",
+          "dps": 66,
+          "share": 0.496
+        },
+        {
+          "name": "Moon",
+          "class": "DRUID",
+          "dps": 27,
+          "share": 0.205
+        },
+        {
+          "name": "Jolly",
+          "class": "SHAMAN",
+          "dps": 24,
+          "share": 0.179
+        },
+        {
+          "name": "Skooma",
+          "class": "WARLOCK",
+          "dps": 14,
+          "share": 0.105
+        },
+        {
+          "name": "Aelynda",
+          "class": "DRUID",
+          "dps": 2,
+          "share": 0.015
+        }
+      ],
+      "death": null
+    }
+  },
+  {
+    "slug": "BItVqdXkz3j7UyoD",
+    "instance_name": "Wailing Caverns",
+    "boss": "Mutanus the Devourer",
+    "mp4": "wc-mutanus.423e6366.mp4",
+    "webm": "wc-mutanus.4326eb68.webm",
+    "poster": "wc-mutanus.7080f1fa.webp",
+    "portrait": {
+      "mp4": "wc-mutanus-portrait.1d7265be.mp4",
+      "webm": "wc-mutanus-portrait.32ba1f53.webm",
+      "poster": "wc-mutanus-portrait.7d4003c6.webp"
+    },
+    "meter": {
+      "total": 5874,
+      "dps": 191,
+      "rows": [
+        {
+          "name": "Nhuul",
+          "class": "HUNTER",
+          "dps": 73,
+          "share": 0.38
+        },
+        {
+          "name": "Thaddeus",
+          "class": "PALADIN",
+          "dps": 38,
+          "share": 0.2
+        },
+        {
+          "name": "Runuk",
+          "class": "SHAMAN",
+          "dps": 32,
+          "share": 0.169
+        },
+        {
+          "name": "아르티어스",
+          "class": "MAGE",
+          "dps": 30,
+          "share": 0.155
+        },
+        {
+          "name": "Ladiess",
+          "class": "SHAMAN",
+          "dps": 18,
+          "share": 0.096
+        }
+      ],
+      "death": null
+    }
+  }
+]

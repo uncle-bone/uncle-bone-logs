@@ -1,0 +1,12 @@
+{
+  "extends": "./app/chronicle/tsconfig.app.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@emyrk/chronicle-panel-sdk/v1": ["app/chronicle-panel-sdk/src/v1/index.ts"],
+      "@emyrk/wow-tooltip-renderer": ["app/wow-tooltip-renderer/src/index.ts"],
+      "@/*": ["app/chronicle/src/*"]
+    }
+  },
+  "include": ["app/chronicle/src", "app/chronicle-panel-sdk/src", "app/wow-tooltip-renderer/src"]
+}

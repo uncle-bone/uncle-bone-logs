@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Uncle Bone Logs · Admin</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, sans-serif; background: #16110d; color: #f1e7d6; }
+    header { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-bottom: 1px solid #3a2c1d; }
+    header img { height: 36px; }
+    main { max-width: 1000px; margin: 0 auto; padding: 24px; }
+    h1 { font-size: 22px; margin: 0 0 8px; }
+    p { color: #b9a88f; font-size: 14px; margin: 0 0 16px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    input[type=password] { flex: 1 1 260px; padding: 10px 12px; border-radius: 8px; border: 1px solid #4a3926; background: #211912; color: #f1e7d6; font-size: 14px; }
+    button { padding: 10px 16px; border-radius: 8px; border: 1px solid #c9a24a; background: #c9a24a; color: #1b130b; font-weight: 600; font-size: 14px; cursor: pointer; }
+    button.ghost { background: transparent; color: #d9b35e; }
+    button.danger { background: #8f2f24; border-color: #b5453a; color: #fff; padding: 6px 12px; }
+    button:disabled { opacity: .5; cursor: default; }
+    .msg { margin-top: 12px; font-size: 14px; min-height: 20px; }
+    .msg.err { color: #f08a7d; }
+    .msg.ok { color: #9bd48a; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #2d2218; }
+    th { color: #b9a88f; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+    td.num { font-variant-numeric: tabular-nums; }
+    .empty { padding: 24px 0; color: #b9a88f; }
+    a { color: #d9b35e; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="/ub-nav.svg" alt="Uncle Bone Logs" />
+    <strong>Admin · delete logs</strong>
+  </header>
+  <main>
+    <h1>Stored logs</h1>
+    <p id="note">Logs older than 30 days are deleted automatically. Enter the admin key to list or delete logs. <a href="/">Back to site</a></p>
+    <div class="row">
+      <input id="key" type="password" autocomplete="current-password" placeholder="Admin key" />
+      <button id="load">Load logs</button>
+      <button id="forget" class="ghost" type="button">Forget key</button>
+    </div>
+    <div id="msg" class="msg"></div>
+    <div id="list"></div>
+  </main>
+  <script>
+    const KEY_STORE = 'ub_admin_key';
+    const keyInput = document.getElementById('key');
+    const msg = document.getElementById('msg');
+    const list = document.getElementById('list');
+    const saved = sessionStorage.getItem(KEY_STORE);
+    if (saved) keyInput.value = saved;
+
+    function fmtBytes(n) {
+      if (!n) return '0 B';
+      if (n < 1024) return n + ' B';
+      if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+      return (n / 1024 / 1024).toFixed(2) + ' MB';
+    }
+    function fmtDate(s) {
+      const t = Date.parse(s);
+      return Number.isFinite(t) ? new Date(t).toLocaleString() : (s || '—');
+    }
+    function fmtDur(ms) {
+      if (!ms) return '—';
+      const total = Math.floor(ms / 1000);
+      const m = Math.floor(total / 60), s = total % 60;
+      return m + ':' + String(s).padStart(2, '0');
+    }
+    function setMsg(text, cls) { msg.textContent = text; msg.className = 'msg ' + (cls || ''); }
+
+    async function api(path, opts) {
+      const key = keyInput.value.trim();
+      if (!key) throw new Error('Type the admin key first.');
+      sessionStorage.setItem(KEY_STORE, key);
+      const res = await fetch(path, { ...(opts || {}), headers: { 'X-Admin-Key': key, ...(opts && opts.headers ? opts.headers : {}) } });
+      let data = null;
+      try { data = await res.json(); } catch (e) { data = null; }
+      if (!res.ok) throw new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+      return data;
+    }
+
+    function render(logs) {
+      if (!logs.length) {
+        list.innerHTML = '<div class="empty">No logs are stored.</div>';
+        return;
+      }
+      const rows = logs.map((l) => (
+        '<tr>' +
+          '<td><code>' + String(l.id).replace(/[^a-z0-9-]/gi, '') + '</code></td>' +
+          '<td>' + escapeHtml(l.name) + '</td>' +
+          '<td>' + escapeHtml(fmtDate(l.uploaded_at)) + '</td>' +
+          '<td class="num">' + (l.player_count || 0) + '</td>' +
+          '<td class="num">' + fmtDur(l.duration_ms) + '</td>' +
+          '<td class="num">' + fmtBytes(l.size_bytes) + '</td>' +
+          '<td><button class="danger" data-del="' + String(l.id).replace(/[^a-z0-9-]/gi, '') + '" data-name="' + escapeAttr(l.name) + '">Delete</button></td>' +
+        '</tr>'
+      )).join('');
+      list.innerHTML = '<table><thead><tr><th>ID</th><th>Instance</th><th>Uploaded</th><th>Players</th><th>Length</th><th>Size</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+    }
+    function escapeHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function escapeAttr(s) { return escapeHtml(s); }
+
+    async function load() {
+      setMsg('Loading...', '');
+      try {
+        const data = await api('/api/admin/logs');
+        document.getElementById('note').textContent = 'Logs older than ' + data.delete_after_days + ' days are deleted automatically. Enter the admin key to list or delete logs.';
+        render(data.logs || []);
+        setMsg((data.logs || []).length + ' log(s) stored' + (data.pruned ? ' · ' + data.pruned + ' old log(s) auto-deleted' : ''), 'ok');
+      } catch (err) {
+        list.innerHTML = '';
+        setMsg(err.message, 'err');
+      }
+    }
+
+    document.getElementById('load').addEventListener('click', load);
+    document.getElementById('forget').addEventListener('click', () => {
+      sessionStorage.removeItem(KEY_STORE);
+      keyInput.value = '';
+      list.innerHTML = '';
+      setMsg('Key forgotten.', '');
+    });
+    keyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
+    list.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-del]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-del');
+      const name = btn.getAttribute('data-name') || id;
+      if (!confirm('Delete log ' + name + ' (' + id + ')? This cannot be undone.')) return;
+      btn.disabled = true;
+      try {
+        await api('/api/admin/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+        setMsg('Deleted ' + id + '.', 'ok');
+        await load();
+      } catch (err) {
+        btn.disabled = false;
+        setMsg(err.message, 'err');
+      }
+    });
+    if (saved) load();
+  </script>
+</body>
+</html>

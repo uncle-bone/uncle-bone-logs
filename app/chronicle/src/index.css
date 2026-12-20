@@ -1,0 +1,838 @@
+/* All @imports must precede every other statement (including @font-face) or
+   the CSS pipeline intermittently rejects the file mid-transform. */
+@import url("./custom.css");
+@import "tailwindcss";
+@import "tw-animate-css";
+@plugin "@tailwindcss/typography";
+
+@font-face {
+  font-family: "Inter";
+  src: url("@fontsource/inter/files/inter-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("@fontsource/inter/files/inter-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("@fontsource/inter/files/inter-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Inter";
+  src: url("@fontsource/inter/files/inter-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Roboto Mono";
+  src: url("@fontsource/roboto-mono/files/roboto-mono-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Roboto Mono";
+  src: url("@fontsource/roboto-mono/files/roboto-mono-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Roboto Mono";
+  src: url("@fontsource/roboto-mono/files/roboto-mono-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Roboto Mono";
+  src: url("@fontsource/roboto-mono/files/roboto-mono-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Libre Baskerville";
+  src: url("@fontsource/libre-baskerville/files/libre-baskerville-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Libre Baskerville";
+  src: url("@fontsource/libre-baskerville/files/libre-baskerville-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Friz Quadrata";
+  src: url("/c/fonts/FrizQuadrata-Regular.woff2") format("woff2"),
+       url("/c/fonts/FrizQuadrataTurtle.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Friz Quadrata";
+  src: url("/c/fonts/FrizQuadrata-Bold.woff2") format("woff2"),
+       url("/c/fonts/FrizQuadrataTurtle.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); opacity: 0; }
+  40% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+/* Magic particle effect for login logo */
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-20px) scale(1);
+  }
+  85% {
+    opacity: 0.8;
+    transform: translateY(-120px) scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-150px) scale(0.3);
+  }
+}
+
+@keyframes sparkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.6; }
+}
+
+/* Animated DPS bar pulse effect for raid cards with video */
+@keyframes barPulse {
+  0% { opacity: 0; transform: scaleX(0); }
+  25% { opacity: 0.4; transform: scaleX(1); }
+  50%, 100% { opacity: 0.2; transform: scaleX(0.95); }
+  75% { opacity: 0.4; transform: scaleX(1); }
+}
+
+/* Brief shake animation for destructive icon actions */
+@keyframes delete-shake {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  25% {
+    transform: translateX(-1px) rotate(-4deg);
+  }
+  50% {
+    transform: translateX(1px) rotate(4deg);
+  }
+  75% {
+    transform: translateX(-1px) rotate(-3deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+/* Mobile encounter FAB pulsing ring effect */
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 oklch(0.3818 0.0603 233.7748 / 0.7), 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  }
+  70% {
+    box-shadow: 0 0 0 28px oklch(0.3818 0.0603 233.7748 / 0), 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  }
+  100% {
+    box-shadow: 0 0 0 0 oklch(0.3818 0.0603 233.7748 / 0), 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 1.5s ease-out infinite;
+}
+
+/* Countdown ring: drains a pathLength=1 circle stroke over the animation duration */
+@keyframes countdown-drain {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+
+/* One-shot entrance (e.g. an aura going active): slide up, overshoot, and flash a primary ring */
+@keyframes replay-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+    box-shadow: 0 0 0 0 oklch(0.6521 0.1102 233.7748 / 0), 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.015);
+    box-shadow: 0 0 0 6px oklch(0.6521 0.1102 233.7748 / 0.45), 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 18px oklch(0.6521 0.1102 233.7748 / 0), 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  }
+}
+
+.animate-replay-pop {
+  animation: replay-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/*
+ * The replay controls' entrance: slide in from the screen edge they are pinned
+ * to (--replay-enter-from: at least 160% / 14rem from below or above), overshoot a
+ * touch, settle, and flash a primary ring.
+ */
+@keyframes replay-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--replay-enter-from, 160%)) scale(0.97);
+    box-shadow: 0 0 0 0 oklch(0.6521 0.1102 233.7748 / 0), 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  }
+  15% {
+    opacity: 1;
+  }
+  60% {
+    transform: translateY(calc(var(--replay-enter-from, 160%) * -0.04)) scale(1.01);
+    box-shadow: 0 0 0 4px oklch(0.6521 0.1102 233.7748 / 0.35), 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  }
+  78% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 7px oklch(0.6521 0.1102 233.7748 / 0.45), 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 18px oklch(0.6521 0.1102 233.7748 / 0), 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  }
+}
+
+@keyframes replay-enter-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-replay-enter {
+  animation: replay-enter 1.1s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-replay-enter {
+    animation: replay-enter-fade 0.2s ease-out both;
+  }
+}
+
+/* Career landing card: a gold sheen sweeps across every few seconds, and the
+   gold frame's gradient drifts back and forth. Both stop for reduced motion. */
+@keyframes career-card-sheen {
+  0%, 72% { transform: translateX(-160%) skewX(-18deg); }
+  100% { transform: translateX(360%) skewX(-18deg); }
+}
+
+@keyframes career-card-frame {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+
+.career-card-sheen {
+  animation: career-card-sheen 7s ease-in-out infinite;
+}
+
+.career-card-frame {
+  background-size: 250% 250%;
+  animation: career-card-frame 6s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .career-card-sheen {
+    display: none;
+  }
+  .career-card-frame {
+    animation: none;
+  }
+}
+
+/* Slow coin flip for the support banner's Chronicle-logo/heart medallion. */
+@keyframes support-banner-coin-flip {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+
+.support-banner-coin {
+  display: block;
+  transform-style: preserve-3d;
+  animation: support-banner-coin-flip 3s linear infinite;
+}
+
+.support-banner-coin-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  border: 1px solid rgb(253 230 138 / 0.6);
+  background: #242424;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.support-banner-coin-front {
+  transform: rotateY(0deg) translateZ(1px);
+}
+
+.support-banner-coin-back {
+  color: rgb(253 230 138);
+  transform: rotateY(180deg) translateZ(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .support-banner-coin {
+    animation: none;
+  }
+}
+
+/* Quick jiggle to acknowledge a button press (e.g. toggling replay) */
+@keyframes button-jiggle {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  20% {
+    transform: rotate(-6deg) scale(1.08);
+  }
+  40% {
+    transform: rotate(5deg) scale(1.06);
+  }
+  60% {
+    transform: rotate(-3deg) scale(1.03);
+  }
+  80% {
+    transform: rotate(2deg) scale(1.01);
+  }
+}
+
+.animate-button-jiggle {
+  animation: button-jiggle 0.4s ease-in-out;
+}
+
+/* What's New "legendary item" tooltip: drop in, then pulse an orange glow with a sweeping shine */
+@keyframes legendary-drop {
+  0% { opacity: 0; transform: translateY(-14px) scale(0.96); }
+  60% { opacity: 1; transform: translateY(2px) scale(1.01); }
+  100% { transform: none; }
+}
+
+@keyframes legendary-glow {
+  0%, 100% { box-shadow: 0 0 0 1px #ff8000, 0 0 24px rgba(255, 128, 0, 0.35), 0 24px 60px rgba(0, 0, 0, 0.7); }
+  50% { box-shadow: 0 0 0 1px #ffb24d, 0 0 48px rgba(255, 128, 0, 0.6), 0 24px 60px rgba(0, 0, 0, 0.7); }
+}
+
+@keyframes legendary-shine {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  100% { transform: translateX(320%) skewX(-20deg); }
+}
+
+.legendary-tooltip {
+  box-shadow: 0 0 0 1px #ff8000, 0 0 24px rgba(255, 128, 0, 0.35), 0 24px 60px rgba(0, 0, 0, 0.7);
+  animation:
+    legendary-drop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+    legendary-glow 2.8s ease-in-out 0.5s infinite;
+}
+
+.legendary-shine {
+  animation: legendary-shine 3.5s ease-in-out 0.6s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legendary-tooltip {
+    animation: none;
+  }
+
+  .legendary-shine {
+    display: none;
+  }
+}
+
+.magic-particles .particle {
+  position: absolute;
+  width: var(--size, 3px);
+  height: var(--size, 3px);
+  background: radial-gradient(circle, rgba(147, 197, 253, 0.8) 0%, rgba(96, 165, 250, 0.5) 50%, transparent 100%);
+  border-radius: 50%;
+  left: var(--x);
+  top: var(--y);
+  animation: 
+    float-up var(--duration) ease-out infinite,
+    sparkle 3s ease-in-out infinite;
+  animation-delay: var(--delay);
+  box-shadow: 0 0 4px 1px rgba(96, 165, 250, 0.3);
+}
+
+@custom-variant dark (&:is(.dark *));
+/* Container-query breakpoint for filter panel wide ↔ narrow layout. Tweak this one number. */
+@custom-variant filter-wide (@container (min-width: 900px));
+
+
+@theme inline {
+  /* Panel content height - standardized across all EventsPanels */
+  --max-height-panel: 330px;
+  --min-height-panel: 330px;
+
+  /* WoW Spell School Colors */
+  --color-school-physical: #9ca3af;  /* gray-400 */
+  --color-school-holy: #fde047;      /* yellow-300 */
+  --color-school-fire: #f97316;      /* orange-500 */
+  --color-school-nature: #4ade80;    /* green-400 */
+  --color-school-frost: #60a5fa;     /* blue-400 */
+  --color-school-shadow: #c084fc;    /* purple-400 */
+  --color-school-arcane: #f472b6;    /* pink-400 */
+
+  /* WoW Spell Damage Type Colors */
+  --color-dmgtype-periodic: #a855f7;         /* purple-500 */
+  --color-dmgtype-direct: #f59e0b;           /* amber-500 */
+  --color-dmgtype-periodic-trigger: #06b6d4; /* cyan-500 */
+  --color-dmgtype-debuff: #ef4444;           /* red-500 */
+  --color-dmgtype-noengage: #6b7280;         /* gray-500 */
+  --color-dmgtype-default: #3b82f6;          /* blue-500 */
+
+  /* WoW Class Colors */
+  --color-class-foreground: oklch(0.9219 0 0);
+  --color-class-muted-foreground: oklch(0.8010 0 0);
+
+  --color-class-warrior: #C79C6E;
+  --color-class-paladin: #F58CBA;
+  --color-class-hunter: #ABD473;
+  --color-class-rogue: #FFF569;
+  --color-class-priest: #FFFFFF;
+  --color-class-shaman: #0070DE;
+  --color-class-mage: #69CCF0;
+  --color-class-warlock: #9482C9;
+  --color-class-druid: #FF7D0A;
+  --color-class-deathknight: #C41E3A;
+  --color-class-unknown: #a0a0a0;
+  --color-class-enemy: #e53935;
+  --color-class-creature: #aaa;
+
+  /* WoW Item Quality Colors */
+  --color-quality-poor: #9d9d9d;
+  --color-quality-common: #ffffff;
+  --color-quality-uncommon: #1eff00;
+  --color-quality-rare: #0070dd;
+  --color-quality-epic: #a335ee;
+  --color-quality-legendary: #ff8000;
+  --color-quality-artifact: #e6cc80;
+
+  /* WoW Misc Colors */
+  --color-item-set-active: #ff9;
+  --color-item-flavor-text: #ffd200;
+}
+
+@theme inline {
+  /* Custom font sizes */
+  --text-2xs: 0.625rem;   /* 10px */
+  --text-2xs--line-height: 1rem;
+  --text-3xs: 0.5rem;     /* 8px - dangerously small 😄 */
+  --text-3xs--line-height: 0.75rem;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-darker: var(--primary-darker);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
+  --font-mono: Roboto Mono, ui-monospace, monospace;
+  --font-serif: Libre Baskerville, ui-serif, serif;
+  --font-wow: "Friz Quadrata", ui-serif, serif;
+  --radius: 0.2rem;
+  --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
+  --tracking-tight: calc(var(--tracking-normal) - 0.025em);
+  --tracking-wide: calc(var(--tracking-normal) + 0.025em);
+  --tracking-wider: calc(var(--tracking-normal) + 0.05em);
+  --tracking-widest: calc(var(--tracking-normal) + 0.1em);
+  --tracking-normal: var(--tracking-normal);
+  --shadow-2xl: var(--shadow-2xl);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-md: var(--shadow-md);
+  --shadow: var(--shadow);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-2xs: var(--shadow-2xs);
+  --spacing: var(--spacing);
+  --letter-spacing: var(--letter-spacing);
+  --shadow-offset-y: var(--shadow-offset-y);
+  --shadow-offset-x: var(--shadow-offset-x);
+  --shadow-spread: var(--shadow-spread);
+  --shadow-blur: var(--shadow-blur);
+  --shadow-opacity: var(--shadow-opacity);
+  --color-shadow-color: var(--shadow-color);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-link: var(--link);
+}
+
+:root {
+  --radius: 0.2rem;
+  --background: oklch(0.2891 0 0);
+  --foreground: oklch(0.9300 0.0035 247.8602);
+  --card: oklch(0.2686 0 0);
+  --card-foreground: oklch(0.9300 0.0035 247.8602);
+  --popover: oklch(0.25 0 0);
+  --popover-foreground: oklch(0.9300 0.0035 247.8602);
+  --primary: #5F8FA6;
+  --primary-darker: oklch(0.3818 0.0603 233.7748);
+  --primary-foreground: oklch(0.8914 0 0);
+  --secondary: oklch(0.5692 0.0609 82.3871);
+  --secondary-foreground: oklch(0.9300 0.0035 247.8602);
+  --muted: oklch(0.2686 0 0);
+  --muted-foreground: oklch(0.7593 0.0073 67.7161);
+  --accent: oklch(0.5692 0.0609 82.3871);
+  --accent-foreground: oklch(0.9300 0.0035 247.8602);
+  --destructive: oklch(0.6368 0.2078 25.3313);
+  --border: oklch(0.3407 0 0);
+  --input: oklch(0.3407 0 0);
+  --ring: oklch(0.5204 0.0833 232.6334);
+  --chart-1: oklch(0.4070 0.0419 229.9328);
+  --chart-2: oklch(0.4844 0.0527 240.4588);
+  --chart-3: oklch(0.6245 0.0623 229.6460);
+  --chart-4: oklch(0.7246 0.0751 231.2743);
+  --chart-5: oklch(0.8289 0.0885 234.0976);
+  --sidebar: oklch(0.2686 0 0);
+  --sidebar-foreground: oklch(0.9300 0.0035 247.8602);
+  --sidebar-primary: oklch(0.3818 0.0603 233.7748);
+  --sidebar-primary-foreground: oklch(1.0000 0 0);
+  --sidebar-accent: oklch(0.5692 0.0609 82.3871);
+  --sidebar-accent-foreground: oklch(0.9300 0.0035 247.8602);
+  --sidebar-border: oklch(0.3407 0 0);
+  --sidebar-ring: oklch(0.5204 0.0833 232.6334);
+  --link: oklch(0.7 0.15 240);
+  --destructive-foreground: oklch(1.0000 0 0);
+  --font-sans: Inter, ui-sans-serif, sans-serif, system-ui;
+  --font-serif: Libre Baskerville, ui-serif, serif;
+  --font-mono: Roboto Mono, ui-monospace, monospace;
+  --font-wow: "Friz Quadrata", ui-serif, serif;
+  --shadow-color: oklch(0 0 0);
+  --shadow-opacity: 0.1;
+  --shadow-blur: 3px;
+  --shadow-spread: 0px;
+  --shadow-offset-x: 0;
+  --shadow-offset-y: 1px;
+  --letter-spacing: 0.025em;
+  --spacing: 0.25rem;
+  --shadow-2xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-xs: 0 1px 3px 0px hsl(0 0% 0% / 0.05);
+  --shadow-sm: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10);
+  --shadow: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10);
+  --shadow-md: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 2px 4px -1px hsl(0 0% 0% / 0.10);
+  --shadow-lg: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 4px 6px -1px hsl(0 0% 0% / 0.10);
+  --shadow-xl: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 8px 10px -1px hsl(0 0% 0% / 0.10);
+  --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
+
+
+  /* Custom */
+  --tertiary: #e8452c;
+}
+
+/* Uncle Bone Logs theme: soot, bone and ember. */
+:root {
+  --background: #12100e;
+  --foreground: #f0e6d2;
+  --card: #17130f;
+  --card-foreground: #f0e6d2;
+  --popover: #1c1713;
+  --popover-foreground: #f0e6d2;
+  --primary: #e8452c;
+  --primary-darker: #8f2716;
+  --primary-foreground: #fbf6ea;
+  --secondary: #655640;
+  --secondary-foreground: #fbf6ea;
+  --muted: #1c1713;
+  --muted-foreground: #ab976f;
+  --accent: #d8b36a;
+  --accent-foreground: #12100e;
+  --destructive: #c2361f;
+  --destructive-foreground: #fbf6ea;
+  --border: #342a22;
+  --input: #342a22;
+  --ring: #ff6b4a;
+  --chart-1: #e8452c;
+  --chart-2: #d8b36a;
+  --chart-3: #cbb891;
+  --chart-4: #ff9273;
+  --chart-5: #867355;
+  --sidebar: #17130f;
+  --sidebar-foreground: #f0e6d2;
+  --sidebar-primary: #e8452c;
+  --sidebar-primary-foreground: #fbf6ea;
+  --sidebar-accent: #d8b36a;
+  --sidebar-accent-foreground: #12100e;
+  --sidebar-border: #342a22;
+  --sidebar-ring: #ff6b4a;
+  --link: #ff9273;
+  --tertiary: #e8452c;
+}
+
+
+/* Styled scrollbar utility class */
+.styled-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.4 0 0) transparent;
+}
+.styled-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.styled-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.styled-scrollbar::-webkit-scrollbar-thumb {
+  background-color: oklch(0.4 0 0);
+  border-radius: 3px;
+}
+.styled-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: oklch(0.5 0 0);
+}
+
+/* Compare and Alt-context UI owns the mobile bottom edge while it is open. */
+html[data-layout-action-bar-open] [data-mobile-bottom-ad],
+html[data-entity-overlay-open] [data-mobile-bottom-ad] {
+  display: none;
+}
+
+/* Holding Alt outlines everything the entity menu can open (EntityMenuProvider), colored by kind. */
+[data-entity] {
+  --entity-color: var(--color-sky-400);
+}
+[data-entity-kind="guild"] {
+  --entity-color: var(--color-amber-400);
+}
+[data-entity-kind="class"] {
+  --entity-color: var(--color-emerald-400);
+}
+[data-entity-kind="spec"] {
+  --entity-color: var(--color-teal-400);
+}
+[data-entity-kind="encounter"] {
+  --entity-color: var(--color-rose-400);
+}
+[data-entity-kind="raid"] {
+  --entity-color: var(--color-violet-400);
+}
+/* Pressing and holding a name opens its menu on touch screens, so skip the text selection and link preview. */
+@media (pointer: coarse) {
+  [data-entity] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+html[data-entity-reveal] [data-entity] {
+  outline: 1px dashed color-mix(in oklab, var(--entity-color) 55%, transparent);
+  outline-offset: 1px;
+  border-radius: 3px;
+  cursor: context-menu;
+}
+html[data-entity-reveal] [data-entity]:hover {
+  outline: 2px solid var(--entity-color);
+  background-color: color-mix(in oklab, var(--entity-color) 10%, transparent);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    /* Force the vertical scrollbar to always render, not just when content
+       overflows. scrollbar-gutter:stable alone depends on subtleties that
+       turned out to be unreliable here (see the body rule below) — this is
+       the old-school, unconditional guarantee: the scrollbar's space is
+       *always* reserved, in every browser, so it can never appear/disappear
+       and shift the layout when Radix locks/unlocks body's overflow. */
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+  }
+  /*
+   * scrollbar-gutter only takes effect on an element whose own overflow is
+   * non-visible. body's overflow is normally visible (scrollbar-gutter here
+   * is a no-op, correctly), but Radix's scroll-lock (dropdown/dialog/popover
+   * open) sets overflow:hidden on body specifically — which flips
+   * scrollbar-gutter:stable from inert to *active* for the first time,
+   * reserving ~15px it wasn't reserving a moment earlier. That's backwards
+   * from "stable": #root (width:auto, sized from body's content box) shrinks
+   * while a menu is open and snaps back when it closes. Pin it to auto so
+   * Radix's temporary lock can never trigger this. Verified via Playwright:
+   * without this, #root measurably shrinks by the scrollbar's width on open.
+   *
+   * The bigger offender, confirmed live in Chrome/Linux (a real, non-overlay
+   * scrollbar — headless Chromium in this sandbox uses an overlay scrollbar
+   * that never reserves width, so it couldn't reproduce this): Radix's
+   * scroll-lock library measures the real scrollbar's width and injects
+   * `margin-right: <width>px !important` on body[data-scroll-locked], meant
+   * to keep the page's right edge from jumping when the scrollbar disappears.
+   * Since body has width:auto, adding that margin shrinks body's own computed
+   * width by the same amount (margin + width = containing-block width) —
+   * shrinking every descendant, #root included. html's scrollbar never
+   * actually disappears now (overflow-y:scroll above), so this compensation
+   * is solving a problem that no longer exists and just re-introduces the
+   * exact shift it was meant to prevent. Pin it to 0 with a selector specific
+   * enough (html + attribute) to beat Radix's bare `body[data-scroll-locked]`
+   * regardless of which stylesheet loads/is injected last.
+   */
+  html body[data-scroll-locked] {
+    scrollbar-gutter: auto !important;
+    margin-right: 0 !important;
+  }
+  html, body {
+    /* clip (not hidden): overflow-x-hidden creates a scroll container on
+       html/body, which silently breaks position:sticky everywhere. clip
+       gives the same horizontal clipping without that side effect. */
+    @apply overflow-x-clip;
+  }
+  body {
+    @apply bg-background text-foreground;
+    letter-spacing: var(--tracking-normal);
+  }
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(calc(var(--travel) * 0.15)) scale(1);
+  }
+  85% {
+    opacity: 0.8;
+    transform: translateY(calc(var(--travel) * 0.85)) scale(0.8);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(var(--travel)) scale(0.3);
+  }
+}
+
+/* Community chooser arrival notice: a dot travels from the chooser to here */
+@keyframes choose-travel {
+  0% { left: 0; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { left: calc(100% - 0.5rem); opacity: 0; }
+}
+
+@keyframes choose-arrive {
+  0%, 55% { opacity: 0; transform: scale(0.85); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes choose-drop {
+  from { opacity: 0; transform: translateY(-1rem); }
+  to { opacity: 1; transform: none; }
+}
+
+.animate-choose-drop {
+  animation: choose-drop 0.3s ease-out both;
+}
+
+@keyframes choose-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* Same duration, no movement: the notice still auto-hides on animationend. */
+@keyframes choose-countdown-still {
+  from { opacity: 1; }
+  to { opacity: 1; }
+}
+
+.animate-choose-countdown {
+  animation-name: choose-countdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.animate-choose-travel {
+  animation: choose-travel 1.1s ease-in-out 0.2s both;
+}
+
+.animate-choose-arrive {
+  animation: choose-arrive 1.3s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-choose-travel { animation: none; opacity: 0; }
+  .animate-choose-arrive,
+  .animate-choose-drop { animation: none; }
+  .animate-choose-countdown { animation-name: choose-countdown-still; }
+}

@@ -1,0 +1,16 @@
+export { TechnicalDetailsPage } from "./TechnicalDetailsPage";
+export { TechnicalHintsPage } from "./TechnicalHintsPage";
+export { CosmeticSandboxPage } from "./CosmeticSandboxPage";
+export { PeriodicSpellsPage } from "./PeriodicSpellsPage";
+export { ExtraAttackSpellsPage } from "./ExtraAttackSpellsPage";
+export { VulnerabilitySpellsPage } from "./VulnerabilitySpellsPage";
+export { AuraDurationModifiersPage } from "./AuraDurationModifiersPage";
+export { ClassSpellsPage } from "./ClassSpellsPage";
+export { ClassBuffsPage } from "./ClassBuffsPage";
+export { SpecClassIconsPage } from "./SpecClassIconsPage";
+export { TalentTreesPage } from "./TalentTreesPage";
+export { PetTargetingAbilitiesPage } from "./PetTargetingAbilitiesPage";
+export { ConsumablesPage } from "./ConsumablesPage";
+export { CooldownSpellsPage } from "./CooldownSpellsPage";
+export { MapGalleryPage } from "./MapGalleryPage";
+export { MiniaturesPage } from "./MiniaturesPage";

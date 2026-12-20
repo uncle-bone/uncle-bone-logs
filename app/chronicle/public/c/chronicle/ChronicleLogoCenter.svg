@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 140" role="img" aria-label="Uncle Bone Logs">
+  <svg x="2" y="2" width="136" height="136" viewBox="0 0 512 512">
+    <defs>
+      <linearGradient id="ub-bone" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#F9F0DE"/>
+        <stop offset=".55" stop-color="#E8D5B0"/>
+        <stop offset="1" stop-color="#C6A77A"/>
+      </linearGradient>
+      <linearGradient id="ub-horn" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#F7EDD8"/>
+        <stop offset=".6" stop-color="#DEC8A0"/>
+        <stop offset="1" stop-color="#B9986C"/>
+      </linearGradient>
+      <linearGradient id="ub-red" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#E23B22"/>
+        <stop offset="1" stop-color="#7A110A"/>
+      </linearGradient>
+      <linearGradient id="ub-eye" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#FF8A4F"/>
+        <stop offset="1" stop-color="#D2231A"/>
+      </linearGradient>
+    </defs>
+    <g id="ub-half" stroke="#170C08" stroke-linejoin="round">
+      <path d="M132 236 C118 268 128 302 164 336 C158 310 164 288 184 272 C164 268 146 256 132 236 Z" fill="url(#ub-red)" stroke-width="5"/>
+      <path d="M156 306 C156 338 176 362 210 378 C198 360 196 342 206 322 C188 328 170 322 156 306 Z" fill="url(#ub-red)" stroke-width="5"/>
+      <path d="M208 116 C174 138 144 178 130 230 C122 260 114 286 106 302 C122 282 144 262 156 234 C170 202 186 168 214 140 Z" fill="url(#ub-red)" stroke-width="4"/>
+      <path d="M196 52 C138 66 82 112 64 180 C54 224 64 268 100 308 C116 258 126 212 152 172 C170 144 192 122 216 112 C204 96 197 76 196 52 Z" fill="url(#ub-horn)" stroke-width="7"/>
+      <path d="M110 128 C122 154 122 190 106 224" fill="none" stroke="#B08F63" stroke-width="4" stroke-linecap="round"/>
+      <path d="M90 170 C100 198 100 232 86 260" fill="none" stroke="#B08F63" stroke-width="4" stroke-linecap="round"/>
+      <path d="M172 72 C134 88 104 118 88 156" fill="none" stroke="#FFFAF0" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+    </g>
+    <use href="#ub-half" transform="translate(512 0) scale(-1 1)"/>
+    <path d="M256 128 L222 138 L188 160 L172 190 L142 220 L180 232 L174 258 L140 282 L188 294 L196 330 L170 352 L208 350 L220 384 L234 356 L240 400 L248 366 L256 422 L264 366 L272 400 L278 356 L292 384 L304 350 L342 352 L316 330 L324 294 L372 282 L338 258 L332 232 L370 220 L340 190 L324 160 L290 138 Z" fill="url(#ub-bone)" stroke="#170C08" stroke-width="7" stroke-linejoin="round"/>
+    <g id="ub-shade">
+      <path d="M196 164 L180 190 L150 214 L180 226 L188 200 Z" fill="#C7A97C" stroke="#170C08" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M190 296 L198 326 L178 344 L206 344 L206 300 Z" fill="#CDB184" opacity=".8"/>
+    </g>
+    <use href="#ub-shade" transform="translate(512 0) scale(-1 1)"/>
+    <path d="M256 124 L236 146 L248 158 L234 186 L246 204 L256 234 L266 204 L278 186 L264 158 L276 146 Z" fill="#FBF3E2" stroke="#170C08" stroke-width="5" stroke-linejoin="round"/>
+    <g id="ub-face">
+      <path d="M196 216 L242 232 L236 254 C218 258 200 250 188 238 Z" fill="#1C0D09" stroke="#170C08" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M204 226 L234 236 L228 247 C217 249 206 245 198 236 Z" fill="url(#ub-eye)"/>
+      <path d="M250 264 C242 262 238 274 240 288 C242 298 246 306 250 316 Z" fill="#1C0D09" stroke="#3A1A10" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M256 340 L232 330 L212 344 L224 360 L242 356 L256 368 Z" fill="#2B130D" stroke="#170C08" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M228 168 L216 182 L224 196" fill="none" stroke="#6B4526" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <use href="#ub-face" transform="translate(512 0) scale(-1 1)"/>
+    <path d="M256 234 L256 258" stroke="#B08F63" stroke-width="4" stroke-linecap="round"/>
+    <path d="M256 372 L256 402" stroke="#A9855A" stroke-width="4" stroke-linecap="round"/>
+  </svg>
+  <text x="158" y="76" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="50" letter-spacing="4" fill="#f0e6d2">UNCLE BONE</text>
+  <text x="162" y="112" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="23" letter-spacing="17" fill="#ff6b4a">LOGS</text>
+</svg>

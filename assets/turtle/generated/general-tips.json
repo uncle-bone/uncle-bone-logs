@@ -1,0 +1,53 @@
+[
+  {
+    "id": "encounter-multi-select",
+    "content": "Ctrl/Cmd+click encounters to select several fights and combine their metrics.",
+    "context": "instance"
+  },
+  {
+    "id": "boss-encounter-filter",
+    "content": "Use the Bosses filter to hide trash encounters and focus on boss pulls.",
+    "context": "instance"
+  },
+  {
+    "id": "encounter-order-toggle",
+    "content": "Switch encounter ordering to move between grouped fights and the chronological raid timeline.",
+    "context": "instance"
+  },
+  {
+    "id": "entity-selection",
+    "content": "Select players or enemies to filter panels to damage, healing, and events involving those units.",
+    "context": "instance"
+  },
+  {
+    "id": "role-selection",
+    "content": "Use the Roles panel to select all tanks, healers, or damage dealers at once.",
+    "context": "instance"
+  },
+  {
+    "id": "panel-focus",
+    "content": "Right-click a supported player row to focus it and open a per-ability breakdown.",
+    "context": "instance"
+  },
+  {
+    "id": "custom-layouts",
+    "content": "Save your own panel layouts in the Layout Book and assign them to hotkeys for any raid.",
+    "href": "/account/layout-book",
+    "actionLabel": "Open the Layout Book"
+  },
+  {
+    "id": "share-layout",
+    "content": "Layouts can be shared so everyone in a raid can start from the same panel setup.",
+    "context": "instance"
+  },
+  {
+    "id": "alt-mode",
+    "content": "Alt+click players, guilds, bosses, and raids to open their shortcuts and add them to compare. On a touch screen, press and hold instead."
+  },
+  {
+    "id": "ratings",
+    "content": "Peak, Mastery, and Renown measure your best performance, consistency, and experience. See how each rating is calculated.",
+    "href": "/ratings",
+    "actionLabel": "Explore ratings"
+  }
+]

@@ -1,0 +1,86 @@
+/**
+ * Damage Done panel - React component wrapper for damage aggregation
+ *
+ * Configurable to show damage from Players, Enemies, or Pets.
+ */
+
+import { Swords, Skull, PawPrint, Flame } from "lucide-react";
+import type { PanelDefinition, PanelRenderProps } from "../types";
+import type { PanelProcessor } from "../processorTypes";
+import { MERGED_GROUPING_OPTIONS, PET_PANEL_GROUPING_OPTIONS, PET_GROUPING_OPTIONS } from "../processors/resolveEntity";
+import {
+  damageDoneProcessor,
+  enemyDamageDoneProcessor,
+  petDamageDoneProcessor,
+  friendlyFireProcessor,
+  type DamageDoneState,
+} from "../processors";
+import { DamageDoneContent } from "./DamageDoneContent";
+import { damageDoneDefaultFilters, damageDoneFixedFilters } from "./damageDoneFilters";
+import type { DamageSourceType } from "./damageDone.processor";
+
+// Re-export for convenience
+export type { DamageSourceType } from "./damageDone.processor";
+
+interface DamageSourceConfig {
+  label: string;
+  icon: React.ReactNode;
+  processor: typeof damageDoneProcessor;
+}
+
+const DAMAGE_SOURCE_CONFIGS: Record<DamageSourceType, DamageSourceConfig> = {
+  players: {
+    label: "Damage Done",
+    icon: <Swords className="h-4 w-4" />,
+    processor: damageDoneProcessor,
+  },
+  enemies: {
+    label: "Enemy Damage",
+    icon: <Skull className="h-4 w-4" />,
+    processor: enemyDamageDoneProcessor,
+  },
+  pets: {
+    label: "Pet Damage",
+    icon: <PawPrint className="h-4 w-4" />,
+    processor: petDamageDoneProcessor,
+  },
+  friendly_fire: {
+    label: "Friendly Fire",
+    icon: <Flame className="h-4 w-4" />,
+    processor: friendlyFireProcessor,
+  },
+};
+
+/**
+ * Create a DamageDonePanel configured for a specific entity source type.
+ */
+export function createDamageDonePanel(
+  sourceType: DamageSourceType,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  processorOverride?: PanelProcessor<any, any>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): PanelDefinition<DamageDoneState, any> {
+  const config = DAMAGE_SOURCE_CONFIGS[sourceType];
+  const processor = processorOverride ?? config.processor;
+  const fixedFilters = damageDoneFixedFilters(sourceType);
+  const defaultFilters = damageDoneDefaultFilters(sourceType);
+
+  // { type: "time_range" as const, value: "controller", applyTo:[]}
+  return {
+    ...processor,
+    label: config.label,
+    icon: config.icon,
+    keybinds: [{ keys: "Esc", action: "Return from a focused player to the player list" }],
+    renderOnlyOptionTokens: ["f:", "noranks"],
+    supportsPerSecond: true,
+    supportsFiltering: true,
+    fixedFilters,
+    lineChartRow: { side: "source", stream: "damage" },
+    defaultFilters: [{ type: "time_range" as const, value: "controller", applyTo:["damage"]}, ...defaultFilters],
+    groupingOptions: sourceType === "pets" ? PET_PANEL_GROUPING_OPTIONS : MERGED_GROUPING_OPTIONS,
+    petOptions: PET_GROUPING_OPTIONS,
+    render: (props: PanelRenderProps<DamageDoneState>) => {
+      return <DamageDoneContent {...props} sourceType={sourceType} />;
+    },
+  };
+}
