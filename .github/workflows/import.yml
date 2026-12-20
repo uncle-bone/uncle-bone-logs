@@ -1,0 +1,38 @@
+name: Import site source
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Direct URL of the source zip
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unpack source
+        run: |
+          curl -fL "${{ inputs.url }}" -o /tmp/site.zip
+          ls -l /tmp/site.zip
+          mkdir -p /tmp/site
+          unzip -q /tmp/site.zip -d /tmp/site
+          du -sh /tmp/site
+      - name: Copy source into repo
+        run: |
+          rsync -a --delete --exclude '.git' --exclude '.github' /tmp/site/ ./
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Import Uncle Bone Logs site source"
+            git push
+          fi
