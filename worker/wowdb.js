@@ -154,7 +154,19 @@ export async function getSpell(env, id, origin) {
   if (!Number.isInteger(n) || n <= 0) return null
   const index = await loadIndex(env, origin)
   const spell = index ? buildSpell(index, n) : null
-  if (spell) return spell
   const extra = await loadExtra(env, origin)
-  return extra && extra[String(n)] ? extra[String(n)] : null
+  const custom = extra && extra[String(n)] ? extra[String(n)] : null
+  // Spells in the index with the placeholder "Temp" icon take the icon (and
+  // description, if the index has none) from extra-spells.json when present.
+  if (spell && spell.spell_icon.TextureFilename) return spell
+  if (spell && custom) {
+    return {
+      ...spell,
+      spell_icon: custom.spell_icon || spell.spell_icon,
+      subtext: custom.subtext && custom.subtext['0'] ? custom.subtext : spell.subtext,
+      description: custom.description && custom.description['0'] ? custom.description : spell.description,
+      start_recovery_time: custom.start_recovery_time || spell.start_recovery_time,
+    }
+  }
+  return spell || custom
 }
