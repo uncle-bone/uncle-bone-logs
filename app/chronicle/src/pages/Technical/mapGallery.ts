@@ -228,6 +228,8 @@ export function mapManifestUrl(iconBaseUrl: string): string {
 }
 
 export function mapAssetUrl(iconBaseUrl: string, path: string): string {
+  // Site-local map assets (for example an encounter render in /c/maps) are root-relative.
+  if (path.startsWith("/")) return path;
   if (/^https:\/\//i.test(path)) {
     try {
       const url = new URL(path);

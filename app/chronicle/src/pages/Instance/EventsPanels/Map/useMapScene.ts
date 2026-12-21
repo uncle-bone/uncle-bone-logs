@@ -2,6 +2,7 @@ import { positionSegmentAt, yoggPositionExclusions, YOGG_CALIBRATION_ID, type Po
 import { cachedEmptyWorld } from "./emptyWorld";
 import { encounterHeightReference } from "./encounterHeightCalibration";
 import { encounterMeshCalibration } from "./encounterMeshCalibration";
+import { encounterMapArt } from "./encounterMapArt";
 import { firstFloorEncounter } from "./encounterFloor";
 import { useEncounterFloor } from "./useEncounterFloor";
 import { useMemo } from "react";
@@ -453,9 +454,17 @@ export function useMapScene(props: PanelRenderProps<MapResult>, options: MapScen
   if (manifestQuery.isLoading || props.loading) {
     // The selected encounter's map is known before its telemetry is processed:
     // name its mesh so the (large) download can start now.
-    const selectedMapId = props.context.instance.encounters.find((candidate) => candidate.id === props.context.selectedEncounterIds[0])?.mapId;
+    const selectedEncounter = props.context.instance.encounters.find((candidate) => candidate.id === props.context.selectedEncounterIds[0]);
+    const selectedMapId = selectedEncounter?.mapId;
     const hintArtwork = manifestQuery.data && selectedMapId ? resolveMapArtwork(manifestQuery.data, selectedMapId, undefined, props.context.instance.name) : null;
-    const meshHint = hintArtwork?.kind === "instance" ? placeableDungeonMesh(hintArtwork.instance.mesh) : null;
+    // An encounter with its own calibrated render (The Wild King) never uses the dungeon mesh.
+    const hintMapArt = encounterMapArt({
+      mapId: selectedMapId,
+      encounterName: selectedEncounter?.name,
+      coordinateSpace: props.context.instance.positionCoordinateSpace,
+      wholeRun,
+    });
+    const meshHint = hintArtwork?.kind === "instance" && !hintMapArt ? placeableDungeonMesh(hintArtwork.instance.mesh) : null;
     return { status: "message", title: "Loading map", detail: "Fetching artwork and position telemetry…", meshHint };
   }
   if (!encounter || visibleUnits.length === 0 || mapId === null || cursorMs === null) {
@@ -470,12 +479,25 @@ export function useMapScene(props: PanelRenderProps<MapResult>, options: MapScen
   const selectedFloor = artwork?.kind === "instance"
     ? artwork.instance.floors.find((floor) => floor.floor === selectedFloorNumber) ?? artwork.instance.floors[0]
     : undefined;
+  const activeEncounter = props.context.instance.encounters.find((candidate) => candidate.id === encounter.encounterId);
+  const activeEnemyEntries = (activeEncounter?.enemies ?? []).flatMap((enemy) => {
+    const entry = props.context.instance.units?.[enemy.id]?.entry;
+    return entry === undefined ? [] : [entry];
+  });
+  // An encounter outside the published map bounds (Hyjal Summit's Wild King) gets
+  // its own calibrated 2D render instead of the shared instance map and mesh.
+  const arenaRender = encounterMapArt({
+    mapId: artwork?.kind === "instance" ? artwork.instance.mapID : undefined,
+    encounterName: activeEncounter?.name,
+    enemyEntries: activeEnemyEntries,
+    coordinateSpace: props.context.instance.positionCoordinateSpace,
+    wholeRun,
+  });
   // The active floor owns its mesh and render when published; legacy
   // instance-level assets remain the fallback.
-  const candidateMesh = artwork?.kind === "instance"
+  const candidateMesh = !arenaRender && artwork?.kind === "instance"
     ? replayDungeonMesh(artwork.instance, selectedFloor)
     : null;
-  const activeEncounter = props.context.instance.encounters.find((candidate) => candidate.id === encounter.encounterId);
   const meshCalibration = encounterMeshCalibration({
     datasetId: props.context.instance.datasetId,
     mapId: artwork?.kind === "instance" ? artwork.instance.mapID : undefined,
@@ -489,28 +511,29 @@ export function useMapScene(props: PanelRenderProps<MapResult>, options: MapScen
     selectedEncounterIds: props.context.selectedEncounterIds,
     activeEncounter: activeEncounter ? {
       id: activeEncounter.id, name: activeEncounter.name, mapId: activeEncounter.mapId,
-      enemyEntries: (activeEncounter.enemies ?? []).flatMap((enemy) => {
-        const entry = props.context.instance.units?.[enemy.id]?.entry;
-        return entry === undefined ? [] : [entry];
-      }),
+      enemyEntries: activeEnemyEntries,
     } : undefined,
   });
   // Normalized telemetry refers to the native DungeonMap frame, not a mesh's
   // cropped extent. Do not offer a misleading 3D placement until the manifest
   // supplies the floor bounds needed to register those two coordinate frames.
-  const mesh = normalizedUIMap && !selectedFloor?.bounds ? null : meshCalibration?.mesh ?? candidateMesh;
-  const availableFlatCanvas = artwork?.kind === "instance"
-    ? replayDungeonCanvasForCoordinates(
-      artwork.instance,
-      selectedFloor,
-      normalizedUIMap,
-      Boolean(options.preferRenderedCanvas) || !selectedFloor?.bounds,
-      options.mapSource,
-    )
-    : null;
-  const mapSources = artwork?.kind === "instance" && !normalizedUIMap
-    ? replayDungeonSources(artwork.instance, selectedFloor)
-    : [];
+  const mesh = arenaRender || (normalizedUIMap && !selectedFloor?.bounds) ? null : meshCalibration?.mesh ?? candidateMesh;
+  const availableFlatCanvas = arenaRender
+    ? { canvas: arenaRender, rendered: true as const, source: "renders" as const }
+    : artwork?.kind === "instance"
+      ? replayDungeonCanvasForCoordinates(
+        artwork.instance,
+        selectedFloor,
+        normalizedUIMap,
+        Boolean(options.preferRenderedCanvas) || !selectedFloor?.bounds,
+        options.mapSource,
+      )
+      : null;
+  const mapSources = arenaRender
+    ? ["renders" as const]
+    : artwork?.kind === "instance" && !normalizedUIMap
+      ? replayDungeonSources(artwork.instance, selectedFloor)
+      : [];
   // A mesh-only floor has no native or calibrated 2D canvas to fall back on,
   // so its mesh is the canvas from the start, not only once asked.
   const meshOnly = artwork?.kind === "instance" && mesh !== null && availableFlatCanvas === null;
@@ -699,7 +722,6 @@ export function useMapScene(props: PanelRenderProps<MapResult>, options: MapScen
       return {
         key: followKey,
         heightReference,
-        entranceFloor: wholeRun,
         startMs: encounter.startMs,
         // Read live: the processor grows the encounter while the result streams in.
         get endMs() {
@@ -725,7 +747,6 @@ export function useMapScene(props: PanelRenderProps<MapResult>, options: MapScen
           return [{
             guid,
             exclusions: realmExclusions.get(guid),
-            anchor: Boolean(players[guid]),
             get samples() {
               const samples: MapSceneUnitTrack["samples"][number][] = [];
               let previousMs: number | undefined;
@@ -774,7 +795,7 @@ export function useMapScene(props: PanelRenderProps<MapResult>, options: MapScen
     },
     mapSources: positionOnly ? [] : mapSources,
     mapSource: positionOnly ? null : availableFlatCanvas?.source ?? null,
-    alignmentGround: !positionOnly && artwork?.kind === "instance" && availableFlatCanvas
+    alignmentGround: !positionOnly && !arenaRender && artwork?.kind === "instance" && availableFlatCanvas
       ? { iconBaseUrl: iconBaseUrl ?? "", canvas: availableFlatCanvas.canvas }
       : null,
     activePlayerGuids: encounter.activePlayerGuids,
