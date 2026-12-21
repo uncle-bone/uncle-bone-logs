@@ -70,17 +70,29 @@ function along(t: number, lift = 8) {
   return { x: SOURCE.x + (TARGET.x - SOURCE.x) * t, y: SOURCE.y + (TARGET.y - SOURCE.y) * t - lift };
 }
 
-/** A spell bolt (or heal bolt) travelling from the caster to the target. */
+/** A spell bolt (or heal bolt): a glowing orb with a short tapered tail. */
 export function BoltDemo({ seconds, color, crit = false }: { seconds: number; color: string; crit?: boolean }) {
   const p = phase(seconds, BEAM_MS);
   const head = p === null ? 0 : Math.min(1, p * 1.5);
-  const tail = Math.max(0, head - 0.4);
+  const tail = Math.max(0, head - 0.28);
   const from = along(tail);
   const to = along(head);
+  // Tapered comet tail (widest at the head) and a soft glowing head.
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const half = crit ? 2.4 : 1.5;
+  const px = (-dy / length) * half;
+  const py = (dx / length) * half;
+  const orb = crit ? 2.6 : 1.9;
   return (
     <Pair>
       {p !== null && (
-        <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} stroke={color} strokeWidth={crit ? 5 : 3} strokeLinecap="round" vectorEffect="non-scaling-stroke" opacity={1 - p} />
+        <>
+          <polygon points={`${from.x},${from.y} ${to.x + px},${to.y + py} ${to.x - px},${to.y - py}`} fill={color} opacity={0.55 * (1 - p)} />
+          <ellipse cx={to.x} cy={to.y} rx={orb * 2} ry={orb * 1.6} fill={color} opacity={0.3 * (1 - p)} />
+          <ellipse cx={to.x} cy={to.y} rx={orb} ry={orb} fill={color} opacity={1 - p} />
+        </>
       )}
     </Pair>
   );

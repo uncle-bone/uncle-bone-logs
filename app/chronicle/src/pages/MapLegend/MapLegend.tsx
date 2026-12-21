@@ -369,7 +369,7 @@ export function MapLegend() {
       <Section id="effects" title="Combat effects" note={`Short animations replay what happened at each moment of the fight (shown here at 1/${DEMO_SLOWDOWN} speed; the times are the map's). Turn them off, or limit them to selected players, in Map settings → Combat.`}>
         <Grid>
           <Card title="Spell" timing={ms(EFFECT_TIMINGS.bolt)} demo={<BoltDemo seconds={seconds} color={frost} />}>
-            A bolt in the spell&apos;s school colour flies from caster to target; thicker on crits.
+            A glowing bolt in the spell&apos;s school colour (a bright orb with a short tapered tail) flies from caster to target; bigger on crits.
           </Card>
           <Card title="Ranged auto-attack" timing={ms(EFFECT_TIMINGS.streak)} demo={<StreakDemo seconds={seconds} />}>
             A short thin white streak.

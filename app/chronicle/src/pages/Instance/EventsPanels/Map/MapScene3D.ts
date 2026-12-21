@@ -107,7 +107,15 @@ export { MAX_EFFECT_PRIMITIVES };
 // Never run the effect clock further ahead of the last replay tick (real time).
 const MAX_EXTRAPOLATE_MS = 250;
 const BEAM_HEIGHT = 1.5;
-const BOLT_WIDTH = 0.18;
+// A spell bolt is a glowing head with a short tapered comet tail, not a long
+// uniform ray: head diameter, tail radius at the head, tail length as a
+// fraction of the source -> target distance, and the soft halo around the head.
+const BOLT_TAIL_LENGTH = 0.28;
+const BOLT_TAIL_RADIUS = 0.12;
+const BOLT_HEAD_SIZE = 0.4;
+const BOLT_GLOW_SIZE = 1.35;
+// Ranged auto-attacks stay a thin streak, shorter than the old laser-like one.
+const STREAK_LENGTH = 0.22;
 const DEBUG_PATH_SEGMENT_YARDS = 4;
 const MAX_DEEP_BREATH_POINTS = 20;
 const MAX_RADIAL_EFFECTS = 8;
@@ -413,8 +421,6 @@ export interface MapSceneFollowUnit {
 export interface MapSceneFollowSource {
   /** Candidate only: the loaded mesh digest must authorize it before inference. */
   heightReference?: EncounterHeightReference;
-  /** The recorded scope is the whole run and starts at the dungeon entrance. */
-  entranceFloor?: boolean;
   /** What the data is, apart from how far it has streamed: a new key rebuilds the track; growth alone does not. */
   key: string;
   startMs: number;
@@ -434,8 +440,6 @@ export interface MapSceneUnitTrack {
   guid: string;
   samples: readonly { ms: number; point: MapPoint; breakBefore?: boolean }[];
   exclusions?: readonly { start: number; end: number }[];
-  /** A player of the party: its floor is chosen first and seeds the units near it. */
-  anchor?: boolean;
 }
 
 /** What the no-Z floor tracks were built for. */
@@ -1169,7 +1173,9 @@ export class MapScene3D {
   private readonly rings: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly radialSpheres: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly radialRings: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  private readonly bolts: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private readonly boltTails: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private readonly boltHeads: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private readonly boltGlows: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly slashes: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   // Background, fill, heal chunk and absorb quads per bar.
   private readonly bars: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -1371,8 +1377,26 @@ export class MapScene3D {
     this.radialRings = this.createPool(new THREE.RingGeometry(0.9, 1, 64).rotateX(-Math.PI / 2), glow(), MAX_RADIAL_EFFECTS);
     this.radialRings.frustumCulled = false;
     this.radialRings.renderOrder = 2;
-    // Spell bolts: unit boxes stretched along the source -> target segment.
-    this.bolts = this.createPool(new THREE.BoxGeometry(1, 1, 1), glow(), MAX_EFFECT_PRIMITIVES);
+    // Spell bolts: a tapered cone tail, a small glowing sphere head and a
+    // camera-facing soft halo around the head.
+    this.boltTails = this.createPool(
+      new THREE.ConeGeometry(1, 1, 12, 1, true).rotateX(-Math.PI / 2),
+      glow(),
+      MAX_EFFECT_PRIMITIVES,
+    );
+    this.boltHeads = this.createPool(new THREE.SphereGeometry(0.5, 12, 8), glow(), MAX_EFFECT_PRIMITIVES);
+    this.boltGlows = this.createPool(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({
+        map: createBoltGlowTexture(),
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+      MAX_EFFECT_PRIMITIVES,
+    );
+    this.boltGlows.renderOrder = 1;
     // Melee slashes: a third of a ring, centred on +x before rotation.
     this.slashes = this.createPool(
       new THREE.RingGeometry(0.75, 1, 16, 1, -Math.PI / 3, (Math.PI * 2) / 3).rotateX(-Math.PI / 2),
@@ -1438,7 +1462,9 @@ export class MapScene3D {
       this.rings,
       this.radialSpheres,
       this.radialRings,
-      this.bolts,
+      this.boltTails,
+      this.boltHeads,
+      this.boltGlows,
       this.slashes,
       this.deepBreathAreas,
       this.deepBreathLine,
@@ -2324,14 +2350,12 @@ export class MapScene3D {
       units: (source.unitTracks?.() ?? []).map((unit) => ({
         guid: unit.guid,
         exclusions: unit.exclusions,
-        anchor: unit.anchor === true,
         get samples() {
           return unit.samples.map(({ ms, point, breakBefore }) => ({ ms, breakBefore, ...mapPointToScene(point, aspect, GROUND_WIDTH) }));
         },
       })),
       scale: mesh.scale,
       referenceY: encounterReferenceY(source.heightReference, mesh.sha256, mesh.scale),
-      entranceFloor: source.entranceFloor === true,
       candidatesAt: (x, z) => this.floorCandidates(x, z),
     });
     const slice = () => {
@@ -3139,11 +3163,12 @@ export class MapScene3D {
     this.deepBreathLine.material.dispose();
     this.deepBreathPoints.geometry.dispose();
     this.deepBreathPoints.material.dispose();
-    for (const pool of [this.rings, this.bolts, this.slashes, this.bars]) {
+    for (const pool of [this.rings, this.boltTails, this.boltHeads, this.boltGlows, this.slashes, this.bars]) {
       pool.geometry.dispose();
       pool.material.dispose();
       pool.dispose();
     }
+    this.boltGlows.material.map?.dispose();
     for (const sprite of this.combatSprites) sprite.material.dispose();
     for (const { texture } of this.labelTextures.values()) texture.dispose();
     for (const sprite of [...this.castSprites, ...this.castArcs, ...this.castLabels]) sprite.material.dispose();
@@ -3953,25 +3978,38 @@ export class MapScene3D {
       if (effect.type === "beam" || effect.type === "streak") {
         const source = effect.source ? this.units.get(effect.source) : undefined;
         if (!source) continue;
-        // A short streak travelling from the source to the target: spells as
-        // a thick bolt (thicker on crits), ranged autos as a thin line.
+        // A short comet travelling from the source to the target: spells as a
+        // glowing orb with a tapered tail (bigger on crits), ranged autos as a
+        // thin streak.
         const head = Math.min(1, effect.progress * 1.5);
-        const tail = Math.max(0, head - 0.4);
+        const tail = Math.max(0, head - (effect.type === "beam" ? BOLT_TAIL_LENGTH : STREAK_LENGTH));
         const from = source.base;
         const to = target.base;
         const lift = BEAM_HEIGHT * this.unitScale;
-        const brightness = Math.min(1.5, fade * (0.6 + 0.4 * effect.intensity));
+        const brightness = Math.min(1.5, fade * (0.6 + 0.4 * Math.min(2, effect.intensity)));
         const tailPoint = this.vector.set(from.x + (to.x - from.x) * tail, from.y + (to.y - from.y) * tail + lift, from.z + (to.z - from.z) * tail);
         const headPoint = this.vectorB.set(from.x + (to.x - from.x) * head, from.y + (to.y - from.y) * head + lift, from.z + (to.z - from.z) * head);
         if (effect.type === "beam") {
           const length = tailPoint.distanceTo(headPoint);
           if (boltCount >= MAX_EFFECT_PRIMITIVES || length <= 0) continue;
-          const width = BOLT_WIDTH * (1 + 0.8 * (effect.intensity - 1)) * this.unitScale;
-          this.quaternion.setFromUnitVectors(Z_AXIS, headPoint.sub(tailPoint).divideScalar(length));
-          tailPoint.addScaledVector(headPoint, length / 2);
-          this.matrix.compose(tailPoint, this.quaternion, this.scaleVector.set(width, width, length));
-          this.bolts.setMatrixAt(boltCount, this.matrix);
-          this.bolts.setColorAt(boltCount, this.color.copy(color).multiplyScalar(brightness));
+          const size = Math.min(2, 1 + 0.8 * (effect.intensity - 1)) * this.unitScale;
+          // Tapered tail: widest at the glowing head, pointed at the back.
+          this.quaternion.setFromUnitVectors(Z_AXIS, this.vectorC.copy(headPoint).sub(tailPoint).divideScalar(length));
+          const radius = BOLT_TAIL_RADIUS * size;
+          this.vector.add(headPoint).multiplyScalar(0.5);
+          this.matrix.compose(this.vector, this.quaternion, this.scaleVector.set(radius, radius, length));
+          this.boltTails.setMatrixAt(boltCount, this.matrix);
+          this.boltTails.setColorAt(boltCount, this.color.copy(color).multiplyScalar(brightness * 0.55));
+          // Glowing head: a bright core orb and a soft camera-facing halo.
+          this.quaternion.identity();
+          const headSize = BOLT_HEAD_SIZE * size;
+          this.matrix.compose(headPoint, this.quaternion, this.scaleVector.set(headSize, headSize, headSize));
+          this.boltHeads.setMatrixAt(boltCount, this.matrix);
+          this.boltHeads.setColorAt(boltCount, this.color.copy(color).multiplyScalar(Math.min(1.8, brightness * 1.25)));
+          const glowSize = BOLT_GLOW_SIZE * (0.8 + 0.2 * Math.min(2, effect.intensity - 1)) * this.unitScale;
+          this.matrix.compose(headPoint, this.camera.quaternion, this.scaleVector.set(glowSize, glowSize, 1));
+          this.boltGlows.setMatrixAt(boltCount, this.matrix);
+          this.boltGlows.setColorAt(boltCount, this.color.copy(color).multiplyScalar(brightness * 0.6));
           this.boltEffects[boltCount] = index;
           boltCount++;
           continue;
@@ -3984,12 +4022,12 @@ export class MapScene3D {
         this.beamPositions[offset + 3] = headPoint.x;
         this.beamPositions[offset + 4] = headPoint.y;
         this.beamPositions[offset + 5] = headPoint.z;
-        this.beamColors[offset] = color.r * brightness * 0.3;
-        this.beamColors[offset + 1] = color.g * brightness * 0.3;
-        this.beamColors[offset + 2] = color.b * brightness * 0.3;
-        this.beamColors[offset + 3] = color.r * brightness;
-        this.beamColors[offset + 4] = color.g * brightness;
-        this.beamColors[offset + 5] = color.b * brightness;
+        this.beamColors[offset] = color.r * brightness * 0.2;
+        this.beamColors[offset + 1] = color.g * brightness * 0.2;
+        this.beamColors[offset + 2] = color.b * brightness * 0.2;
+        this.beamColors[offset + 3] = color.r * brightness * 0.9;
+        this.beamColors[offset + 4] = color.g * brightness * 0.9;
+        this.beamColors[offset + 5] = color.b * brightness * 0.9;
         this.beamEffects[beamCount] = index;
         beamCount++;
       } else if (effect.type === "lunge") {
@@ -4046,7 +4084,9 @@ export class MapScene3D {
     // Raycasts compute bounds lazily; they change every frame.
     this.beams.geometry.boundingSphere = null;
     this.commitPool(this.rings, ringCount);
-    this.commitPool(this.bolts, boltCount);
+    this.commitPool(this.boltTails, boltCount);
+    this.commitPool(this.boltHeads, boltCount);
+    this.commitPool(this.boltGlows, boltCount);
     this.commitPool(this.slashes, slashCount);
     // Icons first: combat text on a unit with icons floats above them.
     this.updateCastIcons(fx, cursorMs);
@@ -4362,7 +4402,9 @@ export class MapScene3D {
     if (!hit && this.pointerInside && this.effects) {
       this.raycaster.params.Line.threshold = 0.4 * this.unitScale;
       const pools: [THREE.Object3D, Int16Array][] = [
-        [this.bolts, this.boltEffects],
+        [this.boltTails, this.boltEffects],
+        [this.boltHeads, this.boltEffects],
+        [this.boltGlows, this.boltEffects],
         [this.beams, this.beamEffects],
         [this.slashes, this.slashEffects],
         [this.rings, this.ringEffects],
@@ -6045,6 +6087,25 @@ function createLabelSprite(text: string): THREE.Sprite {
 }
 
 // Combat text: coloured, outlined, no background.
+// Soft round halo for spell bolt heads: white at the core, fading to nothing.
+function createBoltGlowTexture(): THREE.CanvasTexture {
+  const size = 64;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d")!;
+  const gradient = context.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0, "rgba(255, 255, 255, 1)");
+  gradient.addColorStop(0.22, "rgba(255, 255, 255, 0.75)");
+  gradient.addColorStop(0.55, "rgba(255, 255, 255, 0.28)");
+  gradient.addColorStop(1, "rgba(255, 255, 255, 0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 function createTextTexture(text: string, color: string): { texture: THREE.CanvasTexture; aspect: number } {
   const scale = 2;
   const canvas = document.createElement("canvas");
