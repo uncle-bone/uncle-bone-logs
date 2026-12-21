@@ -36,7 +36,7 @@ export const DEFAULT_EFFECT_SETTINGS: EffectSettings = {
   onlySelected: false,
   maxEffects: MAX_EFFECT_PRIMITIVES,
   bars: true,
-  castMode: "selected",
+  castMode: "all",
   trailSeconds: 0,
   chipScalePercent: 100,
   alignmentOverlay: false,
@@ -67,7 +67,7 @@ export function readStoredEffectSettings(): EffectSettings {
 
     const settings = { ...DEFAULT_EFFECT_SETTINGS, ...stored };
     if (!stored.castMode && stored.casts === false) settings.castMode = "off";
-    if (!CAST_MODES.some((mode) => mode.value === settings.castMode)) settings.castMode = "selected";
+    if (!CAST_MODES.some((mode) => mode.value === settings.castMode)) settings.castMode = "all";
     if (!DENSITY_OPTIONS.includes(settings.maxEffects)) settings.maxEffects = MAX_EFFECT_PRIMITIVES;
     if (!TRAIL_OPTIONS.some((option) => option.value === settings.trailSeconds)) settings.trailSeconds = DEFAULT_EFFECT_SETTINGS.trailSeconds;
     // Drop the retired model preference so saved settings cannot re-enable miniatures.
